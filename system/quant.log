@@ -1,0 +1,15 @@
+[FP32]     acc 0.9917 | macroF1 0.9907 | 50.44 ms/张 | 5.96 MB
+D:\m\PythonProject3\system\quantize_export.py:120: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  int8 = torch.quantization.quantize_dynamic(
+C:\Users\ZLR\.conda\envs\tomato\Lib\site-packages\torch\ao\nn\quantized\modules\utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\quantized\Quantizer.cpp:116.)
+  qweight = torch.quantize_per_tensor(
+[INT8动态] acc 0.9917 | macroF1 0.9907 | 37.14 ms/张 | 4.24 MB
+[ONNX]     导出失败（可忽略，不影响量化结论）: No module named 'onnxscript'
+
+已保存 system/quant_report.csv
+精度损失: 0.00% | 体积压缩: 29%

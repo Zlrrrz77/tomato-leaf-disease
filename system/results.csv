@@ -1,0 +1,4 @@
+﻿backbone,test_acc,test_macro_f1,params_M,weight_MB,ms_per_image,device,epochs
+resnet18,0.9928,0.9937,11.18,42.73,50.10,cpu,12
+mobilenet_v3_small,0.9917,0.9907,1.53,5.96,15.53,cpu,12
+mobilenet_v3_small_INT8,0.9917,0.9907,1.53,4.24,13.74,cpu,12

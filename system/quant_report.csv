@@ -1,0 +1,3 @@
+﻿model,acc,macro_f1,ms_per_image,size_MB
+mobilenet_v3_small-FP32,0.9917,0.9907,15.53,5.96
+mobilenet_v3_small-INT8,0.9917,0.9907,13.74,4.24

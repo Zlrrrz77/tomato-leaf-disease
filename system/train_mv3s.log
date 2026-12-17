@@ -1,0 +1,23 @@
+设备: cpu | 骨干: mobilenet_v3_small
+Epoch  1 | loss 0.5060 | val_acc 0.9410 | val_macroF1 0.9231
+Epoch  2 | loss 0.1123 | val_acc 0.9802 | val_macroF1 0.9720
+Epoch  3 | loss 0.0740 | val_acc 0.9780 | val_macroF1 0.9683
+Epoch  4 | loss 0.0560 | val_acc 0.9857 | val_macroF1 0.9794
+Epoch  5 | loss 0.0473 | val_acc 0.9851 | val_macroF1 0.9768
+Epoch  6 | loss 0.0370 | val_acc 0.9895 | val_macroF1 0.9842
+Epoch  7 | loss 0.0319 | val_acc 0.9873 | val_macroF1 0.9805
+Epoch  8 | loss 0.0255 | val_acc 0.9857 | val_macroF1 0.9788
+Epoch  9 | loss 0.0253 | val_acc 0.9851 | val_macroF1 0.9771
+Epoch 10 | loss 0.0259 | val_acc 0.9862 | val_macroF1 0.9750
+Epoch 11 | loss 0.0164 | val_acc 0.9890 | val_macroF1 0.9829
+Epoch 12 | loss 0.0146 | val_acc 0.9857 | val_macroF1 0.9798
+
+==== 结果 ====
+骨干         : mobilenet_v3_small
+Test Acc     : 0.9917
+Test MacroF1 : 0.9907
+参数量(M)    : 1.53
+权重体积(MB) : 5.96
+单张耗时(ms) : 9.66
+
+已追加结果到 system/results.csv
