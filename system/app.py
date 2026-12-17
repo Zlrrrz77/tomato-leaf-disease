@@ -179,6 +179,23 @@ def info_of(en_name):
                                       "symptom": "暂无描述", "control": []})
 
 
+@st.cache_data
+def list_samples(folder="system/samples"):
+    """读取内置示例图库：{类别id: [图片路径, ...]}"""
+    if not os.path.isdir(folder):
+        return {}
+    out = {}
+    for f in sorted(os.listdir(folder)):
+        if not f.lower().endswith((".jpg", ".jpeg", ".png")):
+            continue
+        try:
+            lab = int(f.split("_")[0])
+        except ValueError:
+            continue
+        out.setdefault(lab, []).append(os.path.join(folder, f))
+    return out
+
+
 def build_model(name, num_classes=10):
     if name == "resnet18":
         m = models.resnet18(weights=None)
@@ -337,16 +354,42 @@ def reject_card(best_conf, ent, thr):
 
 def page_single(model, cfg, names, thr, show_cam):
     st.markdown('<div class="card">', unsafe_allow_html=True)
-    st.markdown("#### 🌱 上传一片叶子")
-    up = st.file_uploader("支持 jpg / png，建议叶片占画面 1/3 以上",
-                          type=["jpg", "jpeg", "png"], label_visibility="collapsed")
+    st.markdown("#### 🌱 第一步 · 给系统一片叶子")
+    src = st.radio("图片来源", ["📤 上传自己的图片", "🖼️ 从示例图库挑选"],
+                   horizontal=True, label_visibility="collapsed")
+
+    img = None
+    if src.startswith("📤"):
+        up = st.file_uploader("支持 jpg / png，建议叶片占画面 1/3 以上",
+                              type=["jpg", "jpeg", "png"], label_visibility="collapsed")
+        if up is not None:
+            img = Image.open(up).convert("RGB")
+    else:
+        samples = list_samples()
+        if not samples:
+            st.warning("示例图库为空，请先运行 `python system/make_samples.py` 生成。")
+        else:
+            labs = sorted(samples.keys())
+            c1, c2 = st.columns([1, 1])
+            with c1:
+                lab = st.selectbox("选择病害类别", labs,
+                                   format_func=lambda i: f"{info_of(names[i])['icon']} {info_of(names[i])['cn']}")
+            files = samples[lab]
+            with c2:
+                pick = st.radio("选择样本", list(range(len(files))),
+                                format_func=lambda i: f"样本 {i+1}", horizontal=True)
+            thumbs = st.columns(len(files))
+            for col, f in zip(thumbs, files):
+                with col:
+                    st.image(f, use_container_width=True)
+            img = Image.open(files[pick]).convert("RGB")
+            st.caption(f"当前选用：{info_of(names[lab])['cn']} 的第 {pick+1} 张示例。"
+                       "该图的真实类别已知，可用来验证系统是否判对。")
     st.markdown("</div>", unsafe_allow_html=True)
 
-    if not up:
-        st.info("💡 上传后可获得：病害类别、置信度、不确定度、病情分级、防治建议与模型关注区域。")
+    if img is None:
+        st.info("💡 上传后可获得：病害类别、置信度、不确定度、病情分级、防治建议、相似病例与模型关注区域。")
         return
-
-    img = Image.open(up).convert("RGB")
     prob, top_p, top_i = predict(model, img)
     best = top_i[0].item()
     conf = float(top_p[0])
@@ -523,15 +566,79 @@ def page_gallery(names):
     st.caption("按类别整理症状与防治要点，可作为诊断结果的人工复核参照。")
     st.markdown("</div>", unsafe_allow_html=True)
 
-    for n in names:
+    samples = list_samples()
+    for idx, n in enumerate(names):
         d = info_of(n)
         with st.expander(f"{d['icon']} {d['cn']} ｜ {d['type']}"):
+            if idx in samples:
+                cols = st.columns(len(samples[idx]))
+                for col, f in zip(cols, samples[idx]):
+                    with col:
+                        st.image(f, caption="示例", use_container_width=True)
             st.markdown(f"**典型症状**：{d['symptom']}")
             if d["control"]:
                 st.markdown("**防治要点**：")
                 for c in d["control"]:
                     st.markdown(f"- {c}")
             st.caption(f"类别标识：`{n}`")
+
+
+def page_feedback():
+    """留言板：收集使用者对系统的建议，追加写入本地 CSV"""
+    path = "system/feedback.csv"
+    st.markdown('<div class="card">', unsafe_allow_html=True)
+    st.markdown("#### 💬 留言板")
+    st.caption("任何使用建议、发现的问题，或希望增加的功能，都可以写在这里。"
+               "留言保存在本地 `system/feedback.csv`，不上传云端。")
+
+    with st.form("feedback_form", clear_on_submit=True):
+        c1, c2 = st.columns([1, 2])
+        with c1:
+            name = st.text_input("昵称（可留空）", max_chars=20, placeholder="匿名同学")
+        with c2:
+            rating = st.slider("整体评价", 1, 5, 4, help="1 星 = 待改进，5 星 = 很好用")
+        msg = st.text_area("建议内容", max_chars=300, height=110,
+                           placeholder="例如：希望支持一次上传整个文件夹；病害名称能否显示拉丁学名……")
+        submitted = st.form_submit_button("提交留言")
+
+    if submitted:
+        if not msg.strip():
+            st.warning("留言内容不能为空。")
+        else:
+            import datetime
+            row = {
+                "时间": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "昵称": (name.strip() or "匿名同学")[:20],
+                "评分": rating,
+                "留言": msg.strip().replace("\n", " ")[:300],
+            }
+            if os.path.exists(path):
+                pd.DataFrame([row]).to_csv(path, mode="a", header=False, index=False, encoding="utf-8-sig")
+            else:
+                pd.DataFrame([row]).to_csv(path, index=False, encoding="utf-8-sig")
+            st.success("感谢反馈！你的留言已记录 🌱")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    if os.path.exists(path):
+        df = pd.read_csv(path, encoding="utf-8-sig")
+        if len(df):
+            avg = df["评分"].mean()
+            c1, c2 = st.columns(2)
+            c1.metric("已有留言", len(df))
+            c2.metric("平均评分", f"{avg:.1f} / 5")
+            st.markdown('<div class="card">', unsafe_allow_html=True)
+            st.markdown("**最近的留言**")
+            for _, r in df.tail(10).iloc[::-1].iterrows():
+                stars = "⭐" * int(r["评分"])
+                st.markdown(
+                    f"<div style='padding:10px 12px;border-left:3px solid #bfe3cd;"
+                    f"background:#ffffffb3;border-radius:10px;margin-bottom:8px'>"
+                    f"<span style='color:#2f6b4f;font-weight:600'>{r['昵称']}</span> "
+                    f"<span style='color:#c9a227'>{stars}</span> "
+                    f"<span class='mono' style='color:#93a49c;font-size:11.5px'>{r['时间']}</span>"
+                    f"<div style='color:#4a6158;font-size:13.5px;margin-top:4px'>{r['留言']}</div></div>",
+                    unsafe_allow_html=True)
+            st.markdown("</div>", unsafe_allow_html=True)
 
 
 def main():
@@ -580,7 +687,8 @@ def main():
         st.error(f"找不到权重 `{cfg['weight']}`，请先运行训练脚本。")
         st.stop()
 
-    tab1, tab2, tab3, tab4 = st.tabs(["🔬 单张诊断", "📦 批量诊断", "⚖️ 模型对比", "📖 病害图鉴"])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(
+        ["🔬 单张诊断", "📦 批量诊断", "⚖️ 模型对比", "📖 病害图鉴", "💬 留言板"])
     with tab1:
         page_single(model, cfg, names, thr, show_cam)
     with tab2:
@@ -597,6 +705,8 @@ def main():
             }, names, thr)
     with tab4:
         page_gallery(names)
+    with tab5:
+        page_feedback()
 
     st.caption("课程设计 · 《神经网络与深度学习》 · 组员：马（数据）/ 夏侯（算法）/ 张（工程）")
 
