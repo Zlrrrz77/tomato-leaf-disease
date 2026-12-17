@@ -201,6 +201,32 @@ def load_model(backbone, weight_path):
     return m
 
 
+@st.cache_resource
+def load_index(path="system/feature_index.npz"):
+    """训练集特征库（由 build_index.py 生成）"""
+    if not os.path.exists(path):
+        return None
+    z = np.load(path)
+    return {"feats": z["feats"], "labels": z["labels"], "thumbs": z["thumbs"]}
+
+
+@torch.no_grad()
+def embed(model, img):
+    """取全局平均池化特征并 L2 归一化，与建库时一致"""
+    x = TRANSFORM(img).unsqueeze(0)
+    f = model.avgpool(model.features(x))
+    v = torch.flatten(f, 1)[0].numpy().astype(np.float32)
+    return v / (np.linalg.norm(v) + 1e-8)
+
+
+def retrieve(model, img, index, k=4):
+    """余弦相似度近邻检索，返回 [(缩略图, 相似度, 类别id), ...]"""
+    v = embed(model, img)
+    sims = index["feats"] @ v
+    order = np.argsort(-sims)[:k]
+    return [(index["thumbs"][i], float(sims[i]), int(index["labels"][i])) for i in order]
+
+
 # ---------------- 分析工具 ----------------
 
 def predict(model, img):
@@ -360,6 +386,40 @@ def page_single(model, cfg, names, thr, show_cam):
                 st.markdown(f'<ul class="tip-list">{tips}</ul>', unsafe_allow_html=True)
             st.caption("以上为教学演示用的通用防治要点，实际用药请遵循当地植保部门指导。")
             st.markdown("</div>", unsafe_allow_html=True)
+
+    # ---------- 相似病例参照 ----------
+    if cfg["backbone"] != "mobilenet_v3_small":
+        return
+    index = load_index()
+    if index is None:
+        return
+    refs = retrieve(model, img, index, k=4)
+
+    st.markdown('<div class="card">', unsafe_allow_html=True)
+    st.markdown("#### 🔎 相似病例参照")
+    st.caption("在训练集中检索特征最接近的 4 张叶片（余弦相似度），供人工复核；"
+               "若参考病例的类别与预测结果一致，说明该判断有历史病例支撑。")
+    cols = st.columns(4, gap="small")
+    same = 0
+    for col, (thumb, sim, lab) in zip(cols, refs):
+        d = info_of(names[lab])
+        hit = (lab == best)
+        same += int(hit)
+        with col:
+            st.image(thumb, use_container_width=True)
+            st.markdown(
+                f"<div style='text-align:center;font-size:12.5px;color:#4b665c'>"
+                f"{d['icon']} {d['cn']}<br>"
+                f"<span class='mono' style='color:#7b8f87'>sim {sim:.3f}</span>"
+                f"{'　<b style=color:#2f6b4f>✔ 同类</b>' if hit else ''}</div>",
+                unsafe_allow_html=True)
+
+    if conf >= thr:
+        st.markdown(
+            f"<div style='margin-top:8px;font-size:13px;color:#4b665c'>"
+            f"4 张参考病例中 <b class='mono'>{same}</b> 张与预测类别一致（命中率 {same/len(refs)*100:.0f}%）。</div>",
+            unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
 
 def page_batch(model, cfg, names, thr):

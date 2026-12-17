@@ -6,6 +6,12 @@ tomato_dataset/
 *.pth
 *.onnx
 
+# 相似病例特征库（16 MB，用 system/build_index.py 本地生成）
+system/feature_index.npz
+
+# 运行日志
+*.log
+
 # Python / IDE 缓存
 __pycache__/
 *.pyc
