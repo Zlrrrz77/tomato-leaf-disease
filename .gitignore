@@ -6,11 +6,17 @@ tomato_dataset/
 *.pth
 *.onnx
 
+# 但演示系统上线所需的三份文件必须入库（Streamlit Cloud 部署要用）
+!system/mobilenet_v3_small.pt
+!baseline_resnet18.pt
+!system/feature_index.npz
+
 # 相似病例特征库（16 MB，用 system/build_index.py 本地生成）
-system/feature_index.npz
 
 # 运行日志
 *.log
+*.err
+system/public_url.txt
 
 # Python / IDE 缓存
 __pycache__/
