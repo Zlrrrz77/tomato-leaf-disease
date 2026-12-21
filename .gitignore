@@ -28,3 +28,7 @@ __pycache__/
 .cache/
 Thumbs.db
 desktop.ini
+
+# API 推送用的个人令牌，切勿入库
+tools/.token
+.token
