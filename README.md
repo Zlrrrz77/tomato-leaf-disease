@@ -29,6 +29,12 @@ python data_split.py           # 感知哈希去重 + 标签重映射(0~9) + 分
 python baseline_train.py       # 训练 ResNet18 baseline -> baseline_resnet18.pt / baseline_confusion.csv
 python plot_dataset_stat.py    # 类别分布图 -> dataset_dist.png
 python plot_confusion.py       # 混淆矩阵热力图 -> confusion_matrix.png
+
+# —— 数据侧重（马）的实验，可单独运行 ——
+python data/check_quality.py                          # 质量核查 + 去重清单（约 20 秒）
+python data/cross_domain.py                           # 跨域退化测试（约 40 秒）
+python data/augment_exp.py --per-class 300 --epochs 3  # 增强对比（约 10 分钟）
+python data/balance.py --epochs 2                     # 类别均衡（约 18 分钟）
 ```
 > ⚠ `split.csv` 为全组统一划分文件，**任何人不得重新运行 data_split.py 覆盖**，否则结果不可比。
 
@@ -70,8 +76,15 @@ python plot_confusion.py       # 混淆矩阵热力图 -> confusion_matrix.png
 ├── confusion_matrix.png    # 混淆矩阵热力图
 ├── algo/                   # 算法侧重模块（注意力、损失函数、消融实验）
 ├── data/                   # 数据侧重模块（增强、均衡、跨域测试）
+│   ├── dataset_utils.py    # 统一数据加载与索引映射（重建 keep_index）
+│   ├── check_quality.py    # 数据质量核查：尺寸/亮度/清晰度/去重/划分校验
+│   ├── cross_domain.py     # 跨域退化鲁棒性测试（五类退化 × 三级强度）
+│   ├── augment_exp.py      # 四种数据增强策略对比（同域 vs 退化）
+│   ├── balance.py          # 类别不均衡处理（加权 CE / 过采样）
+│   ├── figs/               # 数据侧实验图
+│   └── *.csv               # 逐图质量指标、重复清单、各实验结果表
 ├── system/                 # 工程侧重模块（轻量化、量化、界面）
-├── docs/                   # 文档与实验记录
+├── docs/                   # 文档与实验记录（数据侧见 docs/数据侧实验记录.md）
 └── tomato_dataset/         # 本地数据集（不入库，体积过大）
 ```
 
